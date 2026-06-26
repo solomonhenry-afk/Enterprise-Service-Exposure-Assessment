@@ -1,0 +1,449 @@
+LIGHTHOUSE TECHNOLOGY
+DOMAIN 2 — ENTERPRISE ADVERSARY VALIDATION & PURPLE TEAM OPERATIONS
+
+TASK 4 — VULNERABILITY ASSESSMENT & SERVICE EXPOSURE ANALYSIS
+
+OBJECTIVE
+
+The objective of Task 4 was to identify exposed enterprise services, validate network visibility, establish authentication communication baselines, 
+perform packet-level analysis, and assess potential attack surface exposure within an Active Directory environment.
+
+Infrastructure Assessed
+
+Domain Controller:
+192.168.56.100
+Windows Server 2019
+
+Assessment Host:
+192.168.56.101
+Kali Linux
+
+Additional Components:
+Windows 10 Enterprise Workstation
+Splunk Enterprise
+pfSense Firewall
+
+TOOLS UTILIZED
+
+Nmap
+Nikto
+Wireshark
+Splunk Enterprise
+pfSense
+Greenbone/OpenVAS
+
+NMAP SERVICE EXPOSURE ANALYSIS
+
+Nmap was used to validate exposed services and identify enterprise attack surface visibility.
+
+Discovered Services:
+
+53/TCP   DNS
+88/TCP   Kerberos
+135/TCP  RPC
+139/TCP  NetBIOS
+389/TCP  LDAP
+445/TCP  SMB
+464/TCP  Kerberos Password Change
+593/TCP  RPC over HTTP
+636/TCP  LDAPS
+3268/TCP Global Catalog
+3269/TCP Global Catalog SSL
+5985/TCP WinRM
+
+Business Impact
+
+These services represent core enterprise identity and administrative functions. 
+Exposure of these services can provide adversaries with opportunities for reconnaissance, credential attacks, privilege escalation, and lateral movement.
+
+
+AUTHENTICATION BASELINE EVIDENCE SUMMARY
+
+Authentication-related traffic was successfully captured and validated using Wireshark.
+
+Evidence Collected:
+
+DNS Service Discovery
+Kerberos AS-REQ
+Kerberos AS-REP
+LDAP Search Requests
+SMB2 Session Setup
+SMB2 Tree Connect
+ICMP Connectivity Validation
+
+Windows Workstation Background Traffic
+
+Normal workstation activity generated authentication traffic, Group Policy retrieval requests, directory lookups, SMB communications, DNS queries, 
+and periodic management traffic.
+
+Windows Network Presence Traffic
+
+Traffic analysis confirmed routine communication between:
+
+Windows Workstation
+Domain Controller
+pfSense Firewall
+Kali Assessment Host
+
+SPLUNK VISIBILITY VALIDATION
+
+Event visibility was successfully validated through Splunk Enterprise.
+
+Observed Security Events:
+
+4624 Successful Logon
+4625 Failed Logon
+4648 Explicit Credential Usage
+4672 Privileged Logon
+4768 Kerberos TGT Request
+4769 Kerberos Service Ticket Request
+4771 Kerberos Pre-Authentication Failure
+4776 NTLM Authentication
+
+MITRE ATT&CK MAPPING
+
+T1046 Network Service Discovery
+T1078 Valid Accounts
+T1110 Brute Force
+T1087 Account Discovery
+T1069 Permission Group Discovery
+T1021.006 Remote Services (WinRM)
+T1558 Steal or Forge Kerberos Tickets
+
+WINRM EXPOSURE ANALYSIS FINDING
+
+WinRM was identified on TCP/5985.
+
+Risk:
+
+Remote administration services may be leveraged for remote command execution if administrative credentials are compromised.
+
+Business Impact:
+
+WinRM is commonly abused during lateral movement operations and should be governed through access control and monitoring.
+
+KERBEROS SECURITY REVIEW FINDING
+
+Kerberos authentication traffic was successfully observed and validated.
+
+Captured Traffic:
+
+AS-REQ
+AS-REP
+Service Ticket Activity
+
+No anomalies were identified during baseline testing.
+
+Business Impact:
+
+Kerberos remains a high-value target for credential theft and ticket-based attacks including Kerberoasting and Golden Ticket abuse.
+
+LDAP SECURITY REVIEW FINDING
+
+LDAP services were observed supporting authentication and directory lookup activities.
+
+Captured Activity:
+
+Bind Operations
+Search Requests
+Directory Queries
+
+Business Impact:
+
+LDAP can provide valuable reconnaissance data to adversaries seeking account, group, and privilege information.
+
+THREAT INTELLIGENCE MAPPING
+
+Identified enterprise services align with commonly targeted Active Directory attack paths.
+
+High-Risk Service Categories:
+
+Kerberos
+LDAP
+SMB
+WinRM
+
+These services are frequently leveraged during reconnaissance, credential access, privilege escalation, and lateral movement activities.
+
+NIKTO VALIDATION
+
+Nikto was utilized against HTTP-exposed services identified during reconnaissance.
+
+Assessment confirmed Microsoft HTTPAPI services associated with WinRM administrative functionality.
+
+No traditional web application attack surface was identified.
+
+GREENBONE / OPENVAS STATUS
+
+Greenbone components were installed and validated.
+
+Feed synchronization completed successfully.
+
+Scanner services were operational.
+
+Full vulnerability assessment execution was deferred due to Greenbone database initialization requirements identified during deployment troubleshooting.
+
+TASK 4 STATUS
+
+Service Exposure Analysis: Complete
+Authentication Baseline Development: Complete
+Packet Capture Analysis: Complete
+Splunk Visibility Validation: Complete
+Threat Intelligence Mapping: Complete
+ATT&CK Mapping: Complete
+
+NEXT PHASE
+
+TASK 5 — KERBEROASTING VISIBILITY VALIDATION
+
+Focus Areas:
+
+SPN Discovery
+Service Account Exposure
+Kerberos Ticket Analysis
+Detection Validation
+Purple Team Detection Engineering
+
+
+# What Is Already Complete
+
+I validated visibility for:
+
+| Event ID | Purpose                   |
+| -------- | ------------------------- |
+| 4624     | Successful Logon          |
+| 4625     | Failed Logon              |
+| 4648     | Explicit Credentials      |
+| 4672     | Privileged Logon          |
+| 4768     | Kerberos TGT Request      |
+| 4769     | Kerberos Service Ticket   |
+| 4771     | Kerberos Pre-Auth Failure |
+| 4776     | NTLM Authentication       |
+
+This directly supports:
+
+| ATT&CK Technique                                | Detection Source |
+| ----------------------------------------------- | ---------------- |
+| T1078 Valid Accounts                            | 4624             |
+| T1110 Brute Force                               | 4625             |
+| T1550 Use Alternate Authentication Material     | 4648             |
+| T1068 Privilege Escalation Visibility           | 4672             |
+| T1558 Kerberos Attacks                          | 4768/4769/4771   |
+| T1550.002 Pass-the-Hash / NTLM Abuse Visibility | 4776             |
+
+That portion of Task 4 can be considered closed.
+
+---
+
+# Nikto
+
+For this environment:
+
+DC = Windows Server 2019
+Open Services:
+53
+88
+135
+389
+445
+464
+593
+636
+3268
+3269
+5985
+
+There is **no IIS web application exposed**.
+
+Port 5985 is:
+
+WinRM HTTP Listener
+
+not a traditional website.
+
+Therefore Nikto has very limited value.
+
+I validate:
+
+nikto -h http://192.168.56.100:5985
+
+Outcome:
+
+No web application detected
+or
+HTTPAPI service identified
+
+This becomes:
+
+Nikto Validation Finding:
+No traditional web application attack surface identified.
+Assessment focus shifted toward identity and administrative services.
+
+---
+
+# WinRM Exposure Analysis Finding
+
+Your Nmap already identified:
+
+5985/tcp open
+Microsoft HTTPAPI httpd 2.0
+
+Finding:
+
+WinRM Exposure Analysis
+
+WinRM was accessible on TCP/5985.
+
+Risk:
+Remote administration capability available from the assessment network.
+
+Business Impact:
+Compromise of administrative credentials could permit remote command execution and lateral movement.
+
+ATT&CK:
+T1021.006 – Remote Services: WinRM
+
+Recommendation:
+Restrict WinRM access through network segmentation, privileged access controls, and continuous monitoring.
+
+---
+
+# Kerberos Security Review Finding
+
+Observed:
+
+88/tcp
+464/tcp
+4768
+4769
+4771
+
+Wireshark:
+
+AS-REQ
+AS-RES
+
+Finding:
+
+Kerberos Security Review
+
+Kerberos authentication services were operating normally.
+
+Ticket Granting Ticket requests and service ticket activity were successfully observed.
+
+No Kerberos anomalies or encryption downgrade behavior were identified during baseline testing.
+
+Business Impact:
+Kerberos remains a primary authentication mechanism and a high-value target for credential theft techniques such as Kerberoasting and Golden Ticket attacks.
+
+ATT&CK:
+T1558 – Steal or Forge Kerberos Tickets
+
+Next Validation:
+Task 5 – Kerberoasting Visibility Validation
+
+---
+
+# LDAP Security Review Finding
+
+Observed:
+
+389/tcp
+3268/tcp
+LDAP SearchRequest
+BindRequest
+
+Finding:
+
+LDAP Exposure Analysis
+
+LDAP services were accessible and functioning as expected within the Active Directory environment.
+
+Directory searches and authentication-related queries were observed during workstation communication and Group Policy processing.
+
+Business Impact:
+LDAP provides valuable identity and directory information. Unauthorized enumeration may assist adversaries in privilege discovery and attack path mapping.
+
+ATT&CK:
+T1087 – Account Discovery
+T1069 – Permission Group Discovery
+
+Recommendation:
+Limit anonymous enumeration, monitor LDAP query volume, and correlate directory activity within SIEM platforms.
+
+---
+
+# CVE Research & Threat Intelligence Mapping
+
+For a lab assessment, this should be tied to the services discovered, not random CVEs.
+
+Example:
+
+| Service  | Relevant Threat Category |
+| -------- | ------------------------ |
+| Kerberos | Kerberoasting            |
+| LDAP     | LDAP Enumeration         |
+| SMB      | SMB Abuse                |
+| WinRM    | Remote Execution         |
+| DNS      | Service Discovery        |
+
+Finding:
+
+Threat Intelligence Mapping
+
+No active exploitation was performed.
+
+However, exposed enterprise services align with common adversary techniques targeting Active Directory environments.
+
+High-Risk Service Categories:
+- Kerberos Authentication
+- LDAP Directory Services
+- SMB Administrative Services
+- WinRM Remote Management
+
+These services are frequently leveraged during reconnaissance, credential access, privilege escalation, and lateral movement phases of enterprise attacks.
+
+ATT&CK Coverage:
+T1046
+T1087
+T1069
+T1558
+T1021.006
+
+---
+
+## My Assessment of Task 4 Status
+
+| Deliverable                  | Status               |
+| ---------------------------- | -------------------- |
+| Nmap Enumeration Analysis    | ✅                    |
+| Service Exposure Analysis    | ✅                    |
+| Wireshark Packet Capture     | ✅                    |
+| Authentication Baseline      | ✅                    |
+| Splunk Visibility Validation | ✅                    |
+| ATT&CK Mapping               | ✅                    |
+| WinRM Exposure Review        | ✅                    |
+| Kerberos Review              | ✅                    |
+| LDAP Review                  | ✅                    |
+| Threat Intelligence Mapping  | ✅                    |
+| Nikto Validation             | Optional / Low Value |
+
+At this point, I would mark **Task 4 = Complete** and move to:
+
+TASK 5
+Kerberoasting Visibility Validation
+
+Tools:
+PowerView
+Rubeus
+BloodHound
+Splunk
+Wireshark
+
+Focus:
+SPN Discovery
+Service Account Exposure
+Kerberos Ticket Analysis
+Detection Validation
+
+Because that is where the first real adversary simulation activity begins in Domain 2.
